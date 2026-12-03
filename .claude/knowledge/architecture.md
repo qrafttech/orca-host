@@ -31,6 +31,8 @@ laptop / phone ──tailnet──▶ VM (Debian)
 | `op` | the host's secrets are 1Password items |
 | `ruby`, `python3`, `node` | a project's Claude Code hooks run next to `claude`, not in the project's containers |
 
+`node` (with `npm`) is the official build of the Active LTS line, not Debian's `nodejs`: the official build bundles an OpenSSL of its own, newer than the system's. Everything that does TLS here then offers the hybrid post-quantum group `X25519MLKEM768` first, and gets it from servers that support it: `node` (its bundled OpenSSL 3.5), `curl`, `python3` and `ruby` (Debian 13's OpenSSL 3.5), `claude` (BoringSSL) and `gh` (Go). One exception: `git` over HTTPS goes through Debian's GnuTLS, built without ML-KEM, so it offers X25519 and P-256 only.
+
 Versions are build args at the top of the `Dockerfile`, bumped by Renovate in three pull requests: Orca alone, other minor and patch releases, GitHub Actions. A new Debian major is done by hand, since it renames packages.
 
 At start, the entrypoint gives `orca` the Docker socket and its home, then, as `orca`: seeds Claude's first-run answers, applies the [Claude settings](claude-settings.md), starts the worktree sweep, waits for `tailscale0`, and runs `orca serve`.
