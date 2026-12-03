@@ -41,6 +41,10 @@ for a in $accounts; do
   rendered=$(printf '%s\n%s\n' "$rendered" "$part")
 done
 
+# A double-quoted value may span lines (an SSH key): its lines go with it, up to the one ending in the closing quote.
 printf '%s\n' "$rendered" \
-  | awk -F= '/^[A-Za-z_][A-Za-z0-9_]*=/ { if (!($1 in v)) k[n++] = $1; v[$1] = $0 }
-             END { for (i = 0; i < n; i++) print v[k[i]] }'
+  | awk 'open { v[k1] = v[k1] "\n" $0; if (/"$/) open = 0; next }
+         /^[A-Za-z_][A-Za-z0-9_]*=/ { e = index($0, "="); k1 = substr($0, 1, e - 1); val = substr($0, e + 1)
+           if (!(k1 in v)) k[n++] = k1; v[k1] = $0
+           if (val ~ /^"/ && (val == "\"" || val !~ /"$/)) open = 1 }
+         END { for (i = 0; i < n; i++) print v[k[i]] }'

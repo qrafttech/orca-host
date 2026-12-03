@@ -58,6 +58,23 @@ if [ -n "${CLAUDE_SETTINGS_REPO:-}" ]; then
   fi
 fi
 
+# git over SSH to github.com, optional:
+#   GITHUB_SSH_KEY   an OpenSSH private key registered on the GitHub account, double-quoted in .env.tpl (it spans
+#                    lines). Written to ~/.ssh/github, which /etc/ssh/ssh_config.d/github.conf names, with
+#                    github.com's host keys pinned and a hybrid post-quantum key exchange. git then rewrites
+#                    https://github.com/ to git@github.com: through the environment, so it holds for every session
+#                    and nothing is left behind once the variable is gone. The sessions see the file, not the
+#                    variable. gh's API calls stay on GH_TOKEN.
+if [ -n "${GITHUB_SSH_KEY:-}" ]; then
+  (umask 077 && mkdir -p .ssh && printf '%s\n' "$GITHUB_SSH_KEY" > .ssh/github)
+  n=${GIT_CONFIG_COUNT:-0}
+  export "GIT_CONFIG_KEY_$n=url.git@github.com:.insteadOf" "GIT_CONFIG_VALUE_$n=https://github.com/" \
+    GIT_CONFIG_COUNT=$((n + 1))
+  unset GITHUB_SSH_KEY
+else
+  rm -f .ssh/github
+fi
+
 # The stacks of deleted worktrees, torn down within 5 minutes, volumes and built images included, and the build cache
 # capped: see prune-stacks. Orca does not
 # tell the host about a delete, so a loop, for as long as the container runs.

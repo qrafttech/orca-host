@@ -212,6 +212,20 @@ ssh -o ProxyCommand='docker exec -i tailscale-2 tailscale nc %h %p' my-machine
 docker exec tailscale-2 tailscale status
 ```
 
+## Git over SSH
+
+By default, `git` reaches GitHub over HTTPS with `GH_TOKEN`. github.com's HTTPS has no post-quantum key exchange yet; its SSH does. To have `git` use SSH to github.com instead:
+
+1. **A key, in 1Password.** In the host's vault, create an item of type SSH Key, and let 1Password generate an Ed25519 key. Name it, say, `github-ssh`.
+2. **On GitHub.** Copy the item's public key and add it to your account: Settings → SSH and GPG keys → New SSH key, type Authentication Key.
+3. **In `.env.tpl`**, the private key in OpenSSH format, between double quotes since it spans several lines. Then `make restart`:
+
+   ```sh
+   GITHUB_SSH_KEY="{{ op://AI Agents/github-ssh/private key?ssh-format=openssh }}"
+   ```
+
+From then on, `git` sends every `https://github.com/` URL over SSH, with that key. `gh` keeps using `GH_TOKEN` for everything else. Remove the line and `make restart` to go back to HTTPS. More in [architecture.md](.claude/knowledge/architecture.md#7-details).
+
 ## Contribute
 
 Something missing, or broken? Changes are welcome.

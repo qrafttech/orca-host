@@ -28,6 +28,8 @@
 #                            tailscale-2 (host/up turns it into its profile), reached through a SOCKS5 proxy on
 #                            127.0.0.1:1055, see below.
 #   TS2_HOSTNAME             optional: the host's name on that tailnet, TS_HOSTNAME if unset
+#   GITHUB_SSH_KEY           optional: an OpenSSH private key on the GitHub account, double-quoted (it spans lines).
+#                            Set, git reaches github.com over SSH, with a post-quantum key exchange (README, Git over SSH)
 #   anything else            reaches the orca-host container as is: the `${VAR}` of your config/mcp.json, what
 #                            your own tools read
 
