@@ -8,7 +8,7 @@
 # renovate: datasource=github-releases depName=stablyai/orca
 ARG ORCA_VERSION=1.4.290
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.336
+ARG CLAUDE_CODE_VERSION=2.1.337
 # renovate: datasource=github-releases depName=cli/cli
 ARG GH_VERSION=2.106.1
 ARG DOCKER_VERSION=29.8.1
