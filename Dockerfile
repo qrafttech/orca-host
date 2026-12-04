@@ -64,7 +64,7 @@ FROM docker:${DOCKER_VERSION}-cli AS docker-cli
 FROM 1password/op:${OP_VERSION} AS op
 
 # --- node: the official build, checksum from the release's SHASUMS256.txt -------------------------------------
-# Not Debian's nodejs: that one links the system OpenSSL, the official build bundles its own, which is newer.
+# Not Debian's nodejs: Debian 13 ships node 20, out of upstream support; this follows the LTS lines.
 FROM debian:13-slim AS node
 ARG NODE_VERSION
 ARG TARGETARCH
