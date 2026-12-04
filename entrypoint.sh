@@ -16,6 +16,16 @@ if [ "$(id -u)" = 0 ]; then
   fi
   # /home/orca is a volume: empty and root-owned the first time
   [ "$(stat -c %u /home/orca)" = "$(id -u orca)" ] || chown orca:orca /home/orca
+  # orcad ties its lock in ~/.config/orca to /etc/machine-id, and every image build has a new one: after an update,
+  # orcad would take its own lock for another machine's and refuse to start. So the id lives in the home and
+  # outlives the image. The first time, it is the one the last orcad ran with, if there was one.
+  id=/home/orca/.machine-id
+  if [ ! -s "$id" ]; then
+    jq -r '.machineIdentity // empty' /home/orca/.config/orca/orcad.lock > "$id" 2>/dev/null || true
+    [ -s "$id" ] || cp /etc/machine-id "$id"
+  fi
+  cp "$id" /etc/machine-id
+  [ ! -f /var/lib/dbus/machine-id ] || cp "$id" /var/lib/dbus/machine-id
   exec runuser -u orca --preserve-environment -- "$0" "$@"
 fi
 
