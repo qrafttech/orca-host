@@ -107,16 +107,13 @@ RUN useradd --create-home --shell /bin/bash orca \
  && printf '#!/bin/sh\nexec /opt/orca/AppRun "$@"\n' > /usr/local/bin/orca && chmod 755 /usr/local/bin/orca
 
 # Claude Code never updates itself here (the image is the version). git authenticates to GitHub through gh,
-# so GH_TOKEN alone is the GitHub credential: no `gh auth login`. Unless GITHUB_SSH_KEY is set: then git reaches
-# github.com over SSH (entrypoint), with the config and the pinned host keys below. gh's API calls stay on GH_TOKEN.
+# so GH_TOKEN alone is the GitHub credential: no `gh auth login`.
 ENV DISABLE_AUTOUPDATER=1 \
     LIBGL_ALWAYS_SOFTWARE=1 \
     GIT_CONFIG_COUNT=1 \
     GIT_CONFIG_KEY_0=credential.https://github.com.helper \
     GIT_CONFIG_VALUE_0="!gh auth git-credential"
 
-# github.com's host keys, from https://api.github.com/meta (`ssh_keys`), checked against its `ssh_key_fingerprints`:
-#   curl -fsSL https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > ssh/github_known_hosts
 COPY ssh/github_known_hosts /etc/ssh/github_known_hosts
 COPY ssh/github.conf /etc/ssh/ssh_config.d/github.conf
 COPY prune-stacks.sh /usr/local/bin/prune-stacks
