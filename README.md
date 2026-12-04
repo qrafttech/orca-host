@@ -216,13 +216,26 @@ docker exec tailscale-2 tailscale status
 
 By default, `git` reaches GitHub over HTTPS with `GH_TOKEN`. github.com's HTTPS has no post-quantum key exchange yet; its SSH does. To have `git` use SSH to github.com instead:
 
-1. **A key, in 1Password.** In the host's vault, create an item of type SSH Key, and let 1Password generate an Ed25519 key. Name it, say, `github-ssh`.
-2. **On GitHub.** Copy the item's public key and add it to your account: Settings → SSH and GPG keys → New SSH key, type Authentication Key.
-3. **In `.env.tpl`**, the private key in OpenSSH format, between double quotes since it spans several lines. Then `make restart`:
+1. **Rebuild every host that runs your image**, once, if it was installed before this option existed: `make rebuild`. The env file is rendered by a script installed with the VM, and an older one cuts the key to its first line: that host would no longer start.
+2. **A key, in 1Password**, in the host's vault:
+
+   ```sh
+   op item create --category "SSH Key" --title github-ssh --vault "AI Agents" --ssh-generate-key ed25519
+   ```
+
+3. **On GitHub**, at [Settings → SSH keys → New](https://github.com/settings/ssh/new), type Authentication Key, paste the public key:
+
+   ```sh
+   op read "op://AI Agents/github-ssh/public key"
+   ```
+
+4. **In `.env.tpl`**, the private key in OpenSSH format, between double quotes since it spans several lines. Then `make restart`, or a push if the template is in your image:
 
    ```sh
    GITHUB_SSH_KEY="{{ op://AI Agents/github-ssh/private key?ssh-format=openssh }}"
    ```
+
+5. **Check**, from an Orca terminal: `ssh -o BatchMode=yes git@github.com` answers `Hi <you>!`.
 
 From then on, `git` sends every `https://github.com/` URL over SSH, with that key. `gh` keeps using `GH_TOKEN` for everything else. Remove the line and `make restart` to go back to HTTPS. More in [architecture.md](.claude/knowledge/architecture.md#7-details).
 

@@ -34,6 +34,7 @@ A VM that runs `orca serve` headless, one host per person, all of that person's 
 | a second tailnet, optional: a tag, an auth key with that tag, and access for the tag | that tailnet's admin console; the key into a 1Password item `TS2_AUTHKEY` references | Tailscale API, into that item |
 | Claude token, GitHub token, git identity | the tokens into 1Password items, `.env.tpl` references them; the identity in `.env.tpl` | — |
 | the tokens your MCP servers and your own tools read | 1Password items, referenced from `.env.tpl` | — |
+| GitHub SSH key, optional: git over SSH | a 1Password item made with `op item create`, its public key in GitHub settings, a `GITHUB_SSH_KEY` line in `.env.tpl` | — |
 | another 1Password account: a service account on its vault, read-only, its token in an item of the host's vault | 1Password admin console, once per account; `.env.<name>.tpl` references its items | — |
 | state bucket | `make bootstrap` | — |
 | OVH VPS: the order | `make apply`, or the OVH control panel and `service_name` | — |
