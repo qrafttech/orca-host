@@ -26,7 +26,7 @@ laptop / phone ──tailnet──▶ VM (Debian)
 |---|---|
 | `orca serve` | the server; unpacked from Orca's AppImage at build time (no FUSE in a container). Follows Orca's latest release: the apps update themselves and refuse an older server |
 | `claude` | the native binary, checksum-verified, auto-updater off: the image is the version |
-| `gh`, `git` | `git` authenticates through `gh`, so `GH_TOKEN` is the only GitHub credential |
+| `gh`, `git`, `ssh` | `git` authenticates through `gh`, so `GH_TOKEN` is the only GitHub credential, unless git goes over SSH (below) |
 | Docker CLI, compose, buildx | a project's stack runs on the VM's Docker; buildx so compose labels the images it builds, which the worktree sweep relies on |
 | `op` | the host's secrets are 1Password items |
 | `ruby`, `python3`, `node` | a project's Claude Code hooks run next to `claude`, not in the project's containers |
@@ -102,5 +102,11 @@ At every start, `orca-env` renders the env file from the templates (the image's 
 - **Deleted worktrees.** Every five minutes, `prune-stacks` takes down every compose project whose directory under `/home/orca` is gone, with its volumes and the images it built, then caps the build cache at 10 GB. A stack brought down without `-v` before its worktree is deleted can't be found, so its volumes stay. A project's containers must not write into the worktree as root, or Orca can't delete it.
 - **Pairing.** `orca serve` prints one pairing link per run. `make pair-desktop` hands it to `orca environment add` on the laptop; `make pair-mobile` restarts the server in mobile mode, shows its link as a QR code, then restarts it back. Pairings survive rebuilds.
 - **GitHub token.** A classic token with `repo` and `read:org`: fine-grained ones can't read GHCR, and the mobile app needs `read:org` to list repositories.
+- **Git over SSH.** Is git's traffic with GitHub post-quantum? Over HTTPS, no: github.com's HTTPS only does X25519, whatever the client. Over SSH, yes: GitHub's SSH does `mlkem768x25519-sha256`. So:
+  - without `GITHUB_SSH_KEY`, git goes over HTTPS with `GH_TOKEN`: not post-quantum;
+  - with it, git goes over SSH: post-quantum, and only that, since `ssh/github.conf` allows no other key exchange.
+  - `gh` is never post-quantum: the GitHub API is HTTPS only, and GitHub picks X25519 although `gh` offers ML-KEM. PRs, issues, comments, CI logs and `GH_TOKEN` itself go that way. Nothing to do here: `gh` picks ML-KEM up once GitHub turns it on.
+
+  How: the entrypoint writes the key to `~/.ssh/github` and tells git, through the environment of `orca serve`, to turn every `https://github.com/` URL into `git@github.com:`. Remove the variable and both go away. Orca terminals and agents get it; a `docker exec` shell (`make shell`) does not. `gh repo clone` runs git, so goes over SSH. github.com's host keys are pinned in `ssh/github_known_hosts`, from `https://api.github.com/meta`. The key spans lines, so it is double-quoted in `.env.tpl`.
 - **Host keys.** Each rebuild brings a new one; the Makefile skips the check, since the tailnet already authenticates the machine.
 - **Workspace trust.** Claude asks once per project, as on a laptop; it can't be granted from a parent folder.

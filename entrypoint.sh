@@ -58,6 +58,16 @@ if [ -n "${CLAUDE_SETTINGS_REPO:-}" ]; then
   fi
 fi
 
+if [ -n "${GITHUB_SSH_KEY:-}" ]; then
+  (umask 077 && mkdir -p .ssh && printf '%s\n' "$GITHUB_SSH_KEY" > .ssh/github)
+  n=${GIT_CONFIG_COUNT:-0}
+  export "GIT_CONFIG_KEY_$n=url.git@github.com:.insteadOf" "GIT_CONFIG_VALUE_$n=https://github.com/" \
+    GIT_CONFIG_COUNT=$((n + 1))
+  unset GITHUB_SSH_KEY
+else
+  rm -f .ssh/github
+fi
+
 # The stacks of deleted worktrees, torn down within 5 minutes, volumes and built images included, and the build cache
 # capped: see prune-stacks. Orca does not
 # tell the host about a delete, so a loop, for as long as the container runs.

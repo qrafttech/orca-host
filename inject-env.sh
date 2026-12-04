@@ -42,5 +42,6 @@ for a in $accounts; do
 done
 
 printf '%s\n' "$rendered" \
-  | awk -F= '/^[A-Za-z_][A-Za-z0-9_]*=/ { if (!($1 in v)) k[n++] = $1; v[$1] = $0 }
+  | awk -F= 'q { v[x] = v[x] "\n" $0; q = !/"/; next }
+             /^[A-Za-z_][A-Za-z0-9_]*=/ { x = $1; if (!(x in v)) k[n++] = x; v[x] = $0; q = /^[^=]*="[^"]*$/ }
              END { for (i = 0; i < n; i++) print v[k[i]] }'

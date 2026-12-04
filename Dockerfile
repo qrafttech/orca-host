@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# orca-host — `orca serve` headless, with the tools an Orca worktree needs: claude, gh, git, docker CLI + compose + buildx, op,
-# node.
+# orca-host — `orca serve` headless, with the tools an Orca worktree needs: claude, gh, git, ssh, docker CLI + compose +
+# buildx, op, node.
 # Built for amd64 and arm64. State is not in the image: /home/orca is a volume, see compose.yaml.
 # No /etc/orca-host/env*.tpl here: a derived image COPYs its own, the host reads them at boot (README).
 
@@ -85,7 +85,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # the tools a worktree setup hook may call, and the interpreters a project's Claude Code hooks may need: hooks run
 # here, next to claude, not in the project's containers. The app's own runtime, at its own version, is in those.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      bash ca-certificates curl git jq make lsof procps iproute2 util-linux xvfb xauth zlib1g \
+      bash ca-certificates curl git openssh-client jq make lsof procps iproute2 util-linux xvfb xauth zlib1g \
       ruby python3 \
       libgtk-3-0t64 libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libgbm1 libasound2t64 \
       libxtst6 libcups2t64 libdrm2 libxkbcommon0 libpango-1.0-0 libcairo2 libatspi2.0-0t64 \
@@ -107,13 +107,15 @@ RUN useradd --create-home --shell /bin/bash orca \
  && printf '#!/bin/sh\nexec /opt/orca/AppRun "$@"\n' > /usr/local/bin/orca && chmod 755 /usr/local/bin/orca
 
 # Claude Code never updates itself here (the image is the version). git authenticates to GitHub through gh,
-# so GH_TOKEN alone is the GitHub credential: no ssh key, no `gh auth login`.
+# so GH_TOKEN alone is the GitHub credential: no `gh auth login`.
 ENV DISABLE_AUTOUPDATER=1 \
     LIBGL_ALWAYS_SOFTWARE=1 \
     GIT_CONFIG_COUNT=1 \
     GIT_CONFIG_KEY_0=credential.https://github.com.helper \
     GIT_CONFIG_VALUE_0="!gh auth git-credential"
 
+COPY ssh/github_known_hosts /etc/ssh/github_known_hosts
+COPY ssh/github.conf /etc/ssh/ssh_config.d/github.conf
 COPY prune-stacks.sh /usr/local/bin/prune-stacks
 COPY entrypoint.sh /usr/local/bin/entrypoint
 ENTRYPOINT ["/usr/local/bin/entrypoint"]
