@@ -16,6 +16,9 @@ if [ "$(id -u)" = 0 ]; then
   fi
   # /home/orca is a volume: empty and root-owned the first time
   [ "$(stat -c %u /home/orca)" = "$(id -u orca)" ] || chown orca:orca /home/orca
+  # each image build has a new machine id: put back the one orcad's lock was taken with
+  id=$(jq -r '.machineIdentity // empty' /home/orca/.config/orca/orcad.lock 2>/dev/null || true)
+  [ -z "$id" ] || tee /etc/machine-id /var/lib/dbus/machine-id <<< "$id" >/dev/null
   exec runuser -u orca --preserve-environment -- "$0" "$@"
 fi
 
