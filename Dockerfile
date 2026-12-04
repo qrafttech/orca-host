@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-# orca-host — `orca serve` headless, with the tools an Orca worktree needs: claude, gh, git, docker CLI + compose + buildx, op.
+# orca-host — `orca serve` headless, with the tools an Orca worktree needs: claude, gh, git, docker CLI + compose + buildx, op,
+# node.
 # Built for amd64 and arm64. State is not in the image: /home/orca is a volume, see compose.yaml.
 # No /etc/orca-host/env*.tpl here: a derived image COPYs its own, the host reads them at boot (README).
 
@@ -14,12 +15,15 @@ ARG DOCKER_VERSION=29.8.1
 # Also pinned in host/render-env, which renders the env file with the same CLI before this
 # image is pulled. Two independent pins: the VM's copy must work even when this image does not.
 ARG OP_VERSION=2.43.0
+# The Active LTS line: Renovate's node versioning only offers a major once it is LTS.
+# renovate: datasource=node-version depName=node
+ARG NODE_VERSION=26.14.0
 
 # --- Orca: the official AppImage, extracted once (no FUSE in a container) ---------------------------------
 # An AppImage is an ELF runtime with a squashfs appended: unsquashfs at the runtime's size extracts it without
 # executing anything, so the arm64 image builds under QEMU (the AppImage magic bytes in the ELF header make the
 # kernel's binfmt rule refuse to run it there).
-FROM debian:12-slim AS orca
+FROM debian:13-slim AS orca
 ARG ORCA_VERSION
 ARG TARGETARCH
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -32,7 +36,7 @@ RUN case "$TARGETARCH" in amd64) asset=orca-linux.AppImage ;; arm64) asset=orca-
  && chmod -R a+rX /opt/orca && rm /tmp/orca.AppImage
 
 # --- Claude Code: the native binary, checksum from the release manifest --------------------------------------
-FROM debian:12-slim AS claude
+FROM debian:13-slim AS claude
 ARG CLAUDE_CODE_VERSION
 ARG TARGETARCH
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -44,7 +48,7 @@ RUN case "$TARGETARCH" in amd64) platform=linux-x64 ;; arm64) platform=linux-arm
  && install -D -m 755 /tmp/claude "/opt/claude/${CLAUDE_CODE_VERSION}/claude"
 
 # --- gh --------------------------------------------------------------------------------------------------------
-FROM debian:12-slim AS gh
+FROM debian:13-slim AS gh
 ARG GH_VERSION
 ARG TARGETARCH
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -59,18 +63,32 @@ FROM docker:${DOCKER_VERSION}-cli AS docker-cli
 # --- op: the 1Password CLI, the static binary from the official image -----------------------------------------
 FROM 1password/op:${OP_VERSION} AS op
 
+# --- node: the official build, checksum from the release's SHASUMS256.txt -------------------------------------
+# Not Debian's nodejs: Debian 13 ships node 20, out of upstream support; this follows the LTS lines.
+FROM debian:13-slim AS node
+ARG NODE_VERSION
+ARG TARGETARCH
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl xz-utils && rm -rf /var/lib/apt/lists/*
+RUN case "$TARGETARCH" in amd64) arch=x64 ;; arm64) arch=arm64 ;; *) exit 1 ;; esac \
+ && file="node-v${NODE_VERSION}-linux-${arch}.tar.xz" && base="https://nodejs.org/dist/v${NODE_VERSION}" \
+ && curl -fsSL -o "/tmp/${file}" "${base}/${file}" \
+ && echo "$(curl -fsSL "${base}/SHASUMS256.txt" | awk -v f="$file" '$2 == f {print $1}')  /tmp/${file}" | sha256sum -c - \
+ && mkdir /opt/node && tar -xJf "/tmp/${file}" -C /opt/node --strip-components=1 --no-same-owner \
+ && mv /opt/node/LICENSE /opt/node/share/doc/node/ && rm /opt/node/CHANGELOG.md /opt/node/README.md "/tmp/${file}"
+
 # --- the image -------------------------------------------------------------------------------------------------
-FROM debian:12-slim
+FROM debian:13-slim
 ARG CLAUDE_CODE_VERSION
 ENV DEBIAN_FRONTEND=noninteractive
-# Electron runtime libraries (Orca's headless-linux-server doc, Debian 12 names), Xvfb (Orca starts it itself),
+# Electron runtime libraries (Orca's headless-linux-server doc, in Debian 13's t64 names), Xvfb (Orca starts it itself),
 # the tools a worktree setup hook may call, and the interpreters a project's Claude Code hooks may need: hooks run
 # here, next to claude, not in the project's containers. The app's own runtime, at its own version, is in those.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       bash ca-certificates curl git jq make lsof procps iproute2 util-linux xvfb xauth zlib1g \
-      ruby python3 nodejs \
-      libgtk-3-0 libnss3 libatk1.0-0 libatk-bridge2.0-0 libgbm1 libasound2 \
-      libxtst6 libcups2 libdrm2 libxkbcommon0 libpango-1.0-0 libcairo2 libatspi2.0-0 \
+      ruby python3 \
+      libgtk-3-0t64 libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libgbm1 libasound2t64 \
+      libxtst6 libcups2t64 libdrm2 libxkbcommon0 libpango-1.0-0 libcairo2 libatspi2.0-0t64 \
       libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libxrender1 libx11-xcb1 \
       libxcb-dri3-0 libxss1 \
  && rm -rf /var/lib/apt/lists/*
@@ -82,6 +100,7 @@ COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/libexec/docker/cli-plugins/docker-buildx
 COPY --from=op /usr/local/bin/op /usr/local/bin/op
+COPY --from=node /opt/node/ /usr/local/
 
 RUN useradd --create-home --shell /bin/bash orca \
  && ln -s "/opt/claude/${CLAUDE_CODE_VERSION}/claude" /usr/local/bin/claude \
