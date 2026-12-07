@@ -4,8 +4,8 @@
 # reinstall (logs in /var/log/ovh-postinstall.log). Idempotent: run twice, it changes nothing, and a run of the
 # script it already applied stops at the first lines.
 # Everything the VM is: the user `core` and its SSH key, /var/lib/orca on the data disk (else the root disk), Docker
-# pinned from Docker's apt repository with its data root there, /opt/orca, the units, the firewall, unattended
-# upgrades. Everything else runs in containers. The files under /opt/orca come from host/, verbatim.
+# pinned from Docker's apt repository, /opt/orca, the units, the firewall, unattended upgrades.
+# Everything else runs in containers. The files under /opt/orca come from host/, verbatim.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -27,13 +27,6 @@ fi
 # /home/orca on the host is the same path as in the container, so a project's bind mounts line up.
 mkdir -p /var/lib/orca/home
 [ -L /home/orca ] || ln -s /var/lib/orca/home /home/orca
-
-# Docker's data root on /var/lib/orca, set before the daemon first starts. The graph-driver store, not containerd's
-# (Docker 29's default for a new install): containerd keeps its images under /var/lib/containerd, on the boot disk,
-# gone with the VM; overlay2 keeps them under the data root, with the volumes.
-mkdir -p /etc/docker /etc/systemd/system/docker.service.d
-echo '{"data-root": "/var/lib/orca/docker", "features": {"containerd-snapshotter": false}}' > /etc/docker/daemon.json
-printf '[Unit]\nRequiresMountsFor=/var/lib/orca\n' > /etc/systemd/system/docker.service.d/10-data-root.conf
 
 # Docker from Docker's repository, pinned: a bump is a commit.
 apt-get update -q

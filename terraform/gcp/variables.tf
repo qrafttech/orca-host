@@ -46,7 +46,7 @@ variable "machine_type" {
 }
 
 variable "data_disk_gb" {
-  description = "The data disk: /home/orca (checkouts, worktrees, ~/.claude), the Tailscale identity, Docker's data root (images, build cache, the volumes of project stacks). Grows live, never shrinks."
+  description = "The data disk: /home/orca (checkouts, worktrees, ~/.claude), the Tailscale identity. Grows live, never shrinks."
   type        = number
   default     = 50
 }
@@ -54,7 +54,7 @@ variable "data_disk_gb" {
 variable "boot_disk_gb" {
   description = "The boot disk: Debian and what the startup script installs, nothing else. Replaced with the VM."
   type        = number
-  default     = 20
+  default     = 50
 }
 
 variable "ssh_public_key" {
