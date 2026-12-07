@@ -1,4 +1,4 @@
-# The data disk outlives the VM: /home/orca, the Tailscale identity, Docker's data root. Daily snapshots, seven kept.
+# The data disk outlives the VM: /home/orca, the Tailscale identity. Daily snapshots, seven kept.
 # Regional: replicated in two zones, the VM runs in either. A zone out of stock (or down) is a new `zone` and an apply.
 resource "google_compute_region_disk" "data" {
   name          = "${var.name}-data"

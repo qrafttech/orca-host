@@ -1,6 +1,6 @@
 # The VM: Debian, configured by host/first-boot.sh.tftpl, its `startup-script`, throwaway.
-# Rebuild: `make rebuild` (apply -replace=google_compute_instance.vm) — the data disk (home, Tailscale identity, Docker's
-# images and volumes) and the pairing survive; only Debian is new.
+# Rebuild: `make rebuild` (apply -replace=google_compute_instance.vm) — the data disk (home, Tailscale identity) and the
+# pairing survive; only Debian is new.
 data "google_compute_image" "debian" {
   family  = "debian-13"
   project = "debian-cloud"

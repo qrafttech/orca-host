@@ -11,7 +11,6 @@ laptop / phone ──tailnet──▶ VM (Debian)
                              ├─ data disk /var/lib/orca, kept across rebuilds
                              │    home/       /home/orca: checkouts, ~/.claude, Orca state
                              │    tailscale/  the node identity: same tailnet IP after a rebuild
-                             │    docker/     Docker's data root: images, build cache, project volumes
                              │    env         the env file, rendered from .env.tpl and 1Password
                              │    op-token    the 1Password service-account token
                              └─ the stack
@@ -63,11 +62,11 @@ What is personal goes in one of three places, never in this repository:
 
 - the user `core` with its SSH key, no password login;
 - the data disk mounted at `/var/lib/orca`, formatted only if empty;
-- Docker, pinned, with its data root on the data disk (the graph-driver store, so images don't land on the boot disk);
+- Docker, pinned;
 - a firewall: only the tailnet, Tailscale's UDP port and SSH (until `make lockdown`) come in, and nothing from the internet reaches a container;
 - three units: `orca-env` renders the env file, `orca` pulls the image and starts the stack, `orca-update.timer` restarts `orca` every five minutes.
 
-**The disks.** The boot disk (Debian, Docker, `/opt/orca`) goes with the VM. The data disk stays: checkouts, Orca and Claude state, the Tailscale identity, Docker's images and volumes.
+**The disks.** The boot disk (Debian, Docker, `/opt/orca`) goes with the VM. The data disk stays: checkouts, Orca and Claude state, the Tailscale identity.
 
 **Terraform state.** One per host, in a Google Cloud Storage bucket whatever the provider, under `orca-host/<name>`. `plan`, `apply` and `rebuild` run `make init` first, so they always act on the host `TFVARS` names.
 
