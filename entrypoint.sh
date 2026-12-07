@@ -71,7 +71,8 @@ else
   rm -f .ssh/github
 fi
 
-# The stacks of deleted worktrees, torn down within 5 minutes, volumes and built images included, and the build cache
+# The stacks of deleted worktrees, torn down within 5 minutes, volumes and built images included, unused containers
+# and images removed after a week, and the build cache
 # capped: see prune-stacks. Orca does not
 # tell the host about a delete, so a loop, for as long as the container runs.
 (while :; do prune-stacks || true; sleep 300; done) &

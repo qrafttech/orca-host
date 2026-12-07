@@ -99,7 +99,7 @@ At every start, `orca-env` renders the env file from the templates (the image's 
 
 ## 7. Details
 
-- **Deleted worktrees.** Every five minutes, `prune-stacks` takes down every compose project whose directory under `/home/orca` is gone, with its volumes and the images it built, then caps the build cache at 10 GB. A stack brought down without `-v` before its worktree is deleted can't be found, so its volumes stay. A project's containers must not write into the worktree as root, or Orca can't delete it.
+- **Deleted worktrees.** Every five minutes, `prune-stacks` takes down every compose project whose directory under `/home/orca` is gone, with its volumes and the images it built, removes stopped containers and unused images (pulled ones included) created more than a week ago, then caps the build cache at 10 GB. Volumes are never pruned outside a deleted worktree's stack. A stack brought down without `-v` before its worktree is deleted can't be found, so its volumes stay. A project's containers must not write into the worktree as root, or Orca can't delete it.
 - **Machine id.** orcad's lock records `/etc/machine-id`, and every image build has a new one: after an update, orcad took its own lock for another machine's and would not start. The entrypoint puts back the id the lock holds at every start.
 - **Pairing.** `orca serve` prints one pairing link per run. `make pair-desktop` hands it to `orca environment add` on the laptop; `make pair-mobile` restarts the server in mobile mode, shows its link as a QR code, then restarts it back. Pairings survive rebuilds.
 - **GitHub token.** A classic token with `repo` and `read:org`: fine-grained ones can't read GHCR, and the mobile app needs `read:org` to list repositories.
