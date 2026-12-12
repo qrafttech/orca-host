@@ -8,16 +8,16 @@
 # renovate: datasource=github-releases depName=stablyai/orca
 ARG ORCA_VERSION=1.4.290
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.336
+ARG CLAUDE_CODE_VERSION=2.1.346
 # renovate: datasource=github-releases depName=cli/cli
-ARG GH_VERSION=2.106.1
+ARG GH_VERSION=2.107.0
 ARG DOCKER_VERSION=29.8.1
 # Also pinned in host/render-env, which renders the env file with the same CLI before this
 # image is pulled. Two independent pins: the VM's copy must work even when this image does not.
 ARG OP_VERSION=2.43.0
 # The Active LTS line: Renovate's node versioning only offers a major once it is LTS.
 # renovate: datasource=node-version depName=node
-ARG NODE_VERSION=26.14.0
+ARG NODE_VERSION=26.15.0
 
 # --- Orca: the official AppImage, extracted once (no FUSE in a container) ---------------------------------
 # An AppImage is an ELF runtime with a squashfs appended: unsquashfs at the runtime's size extracts it without
