@@ -3,8 +3,8 @@
 # run at every boot (logs on the serial console); on OVH the `postInstallScript`, run once at the first boot after a
 # reinstall (logs in /var/log/ovh-postinstall.log). Idempotent: run twice, it changes nothing, and a run of the
 # script it already applied stops at the first lines.
-# Everything the VM is: the user `core` and its SSH key, /var/lib/orca on the data disk (else the root disk), Docker
-# pinned from Docker's apt repository, /opt/orca, the units, the firewall, unattended upgrades.
+# Everything the VM is: the user `core` and its SSH key, /var/lib/orca on the data disk (else the root disk),
+# /home/orca, Docker pinned from Docker's apt repository, /opt/orca, the units, the firewall, unattended upgrades.
 # Everything else runs in containers. The files under /opt/orca come from host/, verbatim.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -24,13 +24,22 @@ if [ -n "$data_device" ]; then
   systemctl daemon-reload
   mountpoint -q /var/lib/orca || mount /var/lib/orca
 fi
-# /home/orca on the host is the same path as in the container, so a project's bind mounts line up.
+# /home/orca on the host is the same path as in the container, so a project's bind mounts line up. Where the data disk
+# is slow (OVH's additional disk is network storage, a hundred times slower per operation), it is a directory of the
+# boot disk, which a reinstall replaces: orca-home-restore.service puts back the copy kept in /var/lib/orca/home before
+# the stack starts, and orca-home-copy.timer refreshes that copy every five minutes. Else, a link to that directory.
+home_on_boot_disk='${home_on_boot_disk}'
 mkdir -p /var/lib/orca/home
-[ -L /home/orca ] || ln -s /var/lib/orca/home /home/orca
+if [ "$home_on_boot_disk" = true ]; then
+  [ ! -L /home/orca ] || rm /home/orca
+  mkdir -p /home/orca
+else
+  [ -L /home/orca ] || ln -s /var/lib/orca/home /home/orca
+fi
 
 # Docker from Docker's repository, pinned: a bump is a commit.
 apt-get update -q
-apt-get install -y -q ca-certificates curl nftables unattended-upgrades
+apt-get install -y -q ca-certificates curl nftables rsync unattended-upgrades
 install -d -m 0755 /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
 # shellcheck source=/dev/null
@@ -70,6 +79,7 @@ mkdir -p /opt/orca
 cat > /opt/orca/host.env <<'ORCA_EOF'
 TS_HOSTNAME=${name}
 ORCA_DATA=/var/lib/orca
+ORCA_HOME=/home/orca
 ORCA_IMAGE=${orca_image}
 ORCA_ENV_FILE=/var/lib/orca/env
 ORCA_EOF
@@ -103,5 +113,9 @@ systemctl restart docker
 # restart, not start: on a re-run, compose applies what changed in /opt/orca
 systemctl restart --no-block orca.service
 systemctl start --no-block orca-update.timer
+if [ "$home_on_boot_disk" = true ]; then
+  systemctl enable orca-home-copy.timer
+  systemctl start --no-block orca-home-copy.timer
+fi
 mkdir -p "$(dirname "$stamp")"
 [ -z "$self" ] || echo "$self" > "$stamp"

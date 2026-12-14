@@ -15,7 +15,7 @@ jobs:
       - uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: Dockerfile
-      - run: shellcheck entrypoint.sh prune-stacks.sh inject-env.sh && shellcheck -s sh host/render-env host/up host/firewall
+      - run: shellcheck entrypoint.sh prune-stacks.sh inject-env.sh && shellcheck -s sh host/render-env host/up host/firewall host/home-copy
       - uses: hashicorp/setup-terraform@v4
       - run: terraform fmt -check -diff -recursive terraform && terraform fmt -check -diff -recursive test
       - run: for d in terraform/gcp terraform/ovh; do terraform -chdir=$d init -backend=false && terraform -chdir=$d validate || exit 1; done

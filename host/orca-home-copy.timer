@@ -1,0 +1,10 @@
+# A copy only writes what changed since the last one. On the clock, not after the last run: the service is skipped
+# until the home is put back, and a skipped run would not rearm a timer counted from it.
+[Unit]
+Description=orca-host: copy /home/orca to the data disk every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+
+[Install]
+WantedBy=timers.target

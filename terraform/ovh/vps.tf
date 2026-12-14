@@ -3,7 +3,7 @@
 # method. A `service_name`: the VPS already ordered, imported. Either way Terraform never terminates it
 # (`prevent_destroy`): that is done in the control panel, which OVH confirms by email.
 # Rebuild: `make rebuild` (apply -replace=terraform_data.install) — Debian is new, /var/lib/orca is kept on
-# the additional disk.
+# the additional disk. That disk is network storage, slow: /home/orca lives on the boot disk, copied to it.
 import {
   for_each = var.service_name == "" ? [] : [var.service_name]
   to       = ovh_vps.vps
@@ -42,14 +42,19 @@ locals {
     orca_image  = var.orca_image
     ssh_key     = var.ssh_public_key
     data_device = var.data_device
-    compose     = trimsuffix(file("${path.module}/../../compose.yaml"), "\n")
-    env_tpls    = { for k, f in var.env_tpls : k => trimsuffix(file(f), "\n") }
+    # no additional disk: /var/lib/orca is on the boot disk already
+    home_on_boot_disk = var.data_device != ""
+    compose           = trimsuffix(file("${path.module}/../../compose.yaml"), "\n")
+    env_tpls          = { for k, f in var.env_tpls : k => trimsuffix(file(f), "\n") }
     scripts = merge(
-      { for f in ["render-env", "up", "firewall"] : f => trimsuffix(file("${path.module}/../../host/${f}"), "\n") },
+      { for f in ["render-env", "up", "firewall", "home-copy"] : f => trimsuffix(file("${path.module}/../../host/${f}"), "\n") },
       { inject-env = trimsuffix(file("${path.module}/../../inject-env.sh"), "\n") },
     )
     units = {
-      for f in ["orca-env.service", "orca.service", "orca-update.service", "orca-update.timer"] :
+      for f in [
+        "orca-env.service", "orca.service", "orca-update.service", "orca-update.timer",
+        "orca-home-restore.service", "orca-home-copy.service", "orca-home-copy.timer",
+      ] :
       f => trimsuffix(file("${path.module}/../../host/${f}"), "\n")
     }
   })
