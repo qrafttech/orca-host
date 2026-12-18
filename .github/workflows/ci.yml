@@ -34,6 +34,32 @@ jobs:
               sh /firewall' || exit 1
           done
 
+  # The monitoring as a host runs it: host/up's Beszel lines, then the stack's two services. Passes once the hub,
+  # asked with no login, reports the host up: key, password, auto-login, config.yml and the socket all hold.
+  monitoring:
+    runs-on: ubuntu-latest
+    env:
+      ORCA_DATA: ${{ github.workspace }}/data
+      ORCA_ENV_FILE: /dev/null
+      TS_HOSTNAME: smoke
+      GIT_AUTHOR_NAME: smoke
+      GIT_AUTHOR_EMAIL: smoke@example.com
+      CLAUDE_CODE_OAUTH_TOKEN: unused
+      GH_TOKEN: unused
+    steps:
+      - uses: actions/checkout@v7
+      - name: smoke test — Beszel reports the host, with nothing set up by hand
+        run: |
+          sed -n '/^b=/,/hub\.env/p' host/up | sh -eu
+          docker compose up -d beszel beszel-agent
+          for i in $(seq 1 24); do
+            sleep 5
+            status=$(curl -s http://127.0.0.1:8090/api/collections/systems/records | jq -r '.items[] | select(.name=="smoke") | .status')
+            echo "after $((i*5))s: ${status:-no system}"
+            [ "$status" != up ] || exit 0
+          done
+          docker compose logs beszel beszel-agent; exit 1
+
   image:
     runs-on: ubuntu-latest
     permissions:

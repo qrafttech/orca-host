@@ -5,6 +5,11 @@
 services:
   tailscale:
     profiles: [vm]
+  # host/up makes their key and password; on a laptop they would report Docker Desktop's VM
+  beszel:
+    profiles: [vm]
+  beszel-agent:
+    profiles: [vm]
   orca-host:
     network_mode: !reset null
     depends_on: !reset []

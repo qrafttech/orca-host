@@ -94,3 +94,51 @@ services:
       options:
         max-size: 10m
         max-file: "3"
+
+  # Monitoring: Beszel's hub on http://<TS_HOSTNAME>:8090, from the tailnet only (the firewall drops the rest), and
+  # its agent, which reports the host, its disks and every container, project stacks included. The hub reaches the
+  # agent over a unix socket; config.yml below declares the host as its one system. Every visitor is logged in as the
+  # person (AUTO_LOGIN): the tailnet is the gate, as for a project's ports. host/up makes the hub's key pair, whose
+  # public half the agent trusts, and hub.env, the password of that user: random, never typed.
+  beszel:
+    image: henrygd/beszel:0.21.2
+    container_name: beszel
+    network_mode: host
+    env_file: ${ORCA_DATA:-./data}/beszel/hub.env
+    environment:
+      APP_URL: http://${TS_HOSTNAME:-orca-host}:8090
+      USER_EMAIL: ${GIT_AUTHOR_EMAIL:?}
+      AUTO_LOGIN: ${GIT_AUTHOR_EMAIL:?}
+    configs:
+      - source: beszel-systems
+        target: /beszel_data/config.yml
+    volumes:
+      - ${ORCA_DATA:-./data}/beszel/hub:/beszel_data
+      - beszel-socket:/beszel_socket
+    restart: unless-stopped
+
+  beszel-agent:
+    image: henrygd/beszel-agent:0.21.2
+    container_name: beszel-agent
+    network_mode: host # the host's interfaces, for network stats
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      KEY_FILE: /hub.pub
+      DOCKER_IMAGE_CHECK: "false" # no registry request for every image a container runs
+    volumes:
+      - beszel-socket:/beszel_socket
+      - ${ORCA_DATA:-./data}/beszel/hub/id_ed25519.pub:/hub.pub:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # the data disk: its space and I/O. Without one, it is the root disk, which the agent does not list twice.
+      - ${ORCA_DATA:-./data}/beszel/disk:/extra-filesystems/data:ro
+    restart: unless-stopped
+
+configs:
+  beszel-systems:
+    content: |
+      systems:
+        - name: ${TS_HOSTNAME:-orca-host}
+          host: /beszel_socket/beszel.sock
+
+volumes:
+  beszel-socket:
