@@ -1,0 +1,17 @@
+# On a host whose /home/orca is on the boot disk: copies it to the data disk, from orca-home-copy.timer and from
+# `make rebuild`. Only once the copy was put back after the install, or a copy of an empty home would wipe it.
+# Skipped where /home/orca is a link to the data disk's home. Exit 24 is a file deleted while rsync ran: a live home.
+[Unit]
+Description=orca-host: copy /home/orca to the data disk
+RequiresMountsFor=/var/lib/orca
+After=orca-home-restore.service
+ConditionPathIsSymbolicLink=!/home/orca
+ConditionPathExists=/etc/orca-host/home-restored
+
+[Service]
+Type=oneshot
+Nice=19
+ExecStart=/opt/orca/home-copy save
+SuccessExitStatus=24
+StandardOutput=journal+console
+StandardError=journal+console

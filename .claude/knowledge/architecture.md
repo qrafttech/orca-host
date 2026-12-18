@@ -9,7 +9,7 @@ A host is three layers, each usable without the one above it:
 ```
 laptop / phone ──tailnet──▶ VM (Debian)
                              ├─ data disk /var/lib/orca, kept across rebuilds
-                             │    home/       /home/orca: checkouts, ~/.claude, Orca state
+                             │    home/       /home/orca: checkouts, ~/.claude, Orca state; on OVH, a copy of it
                              │    tailscale/  the node identity: same tailnet IP after a rebuild
                              │    env         the env file, rendered from .env.tpl and 1Password
                              │    op-token    the 1Password service-account token
@@ -52,7 +52,7 @@ What is personal goes in one of three places, never in this repository:
 
 - `tailscale` uses `TS_AUTHKEY` once, on its first start, for a node tagged `orca-host` that never expires.
 - `tailscale-2` joins a second tailnet with `TS2_AUTHKEY`, named `TS2_HOSTNAME` there if set. It sits in the `tailnet2` profile, which `host/up` (and `make up` on a laptop) turns on when the env file sets `TS2_AUTHKEY`: compose cannot start a service on a variable alone, and without the profile every host would run an idle node with a proxy to nowhere. The tag is the key's: that tailnet names it. A node belongs to one tailnet, and every tailnet uses `fd7a:115c:a1e0::/48`, so the second one cannot be an interface: it runs in userspace, with a SOCKS5 proxy on `127.0.0.1:1055` that a session points a tool at, never a global `ALL_PROXY` (GitHub and Anthropic would then depend on that tailnet). `--accept-routes` takes that tailnet's subnet routes, 4via6 included. `--port=0` leaves 41641 to the first node; the firewall does not open the random port, so the second node connects through replies and DERP, like any node behind a NAT.
-- `orca-host` mounts `/home/orca` from the data disk at the same path as on the VM, so a project's bind mounts point at the same files, and gets the VM's Docker socket, so project stacks run next to it.
+- `orca-host` mounts the VM's `/home/orca` (`ORCA_HOME`) at the same path, so a project's bind mounts point at the same files, and gets the VM's Docker socket, so project stacks run next to it.
 
 `compose.laptop.yaml` adapts the stack to Docker Desktop on a Mac, for development.
 
@@ -64,9 +64,12 @@ What is personal goes in one of three places, never in this repository:
 - the data disk mounted at `/var/lib/orca`, formatted only if empty;
 - Docker, pinned;
 - a firewall: only the tailnet, Tailscale's UDP port and SSH (until `make lockdown`) come in, and nothing from the internet reaches a container;
-- three units: `orca-env` renders the env file, `orca` pulls the image and starts the stack, `orca-update.timer` restarts `orca` every five minutes.
+- three units: `orca-env` renders the env file, `orca` pulls the image and starts the stack, `orca-update.timer` restarts `orca` every five minutes;
+- where `/home/orca` is on the boot disk, two more: `orca-home-restore` puts back its copy after a reinstall, before `orca` starts, and `orca-home-copy.timer` refreshes that copy every five minutes.
 
 **The disks.** The boot disk (Debian, Docker, `/opt/orca`) goes with the VM. The data disk stays: checkouts, Orca and Claude state, the Tailscale identity.
+
+`/home/orca` is a link to the data disk's `home/`, except on OVH with an additional disk: that disk is network storage, a hundred times slower per operation, and every `git`, typecheck and lint of an agent waits on it. There `/home/orca` is a directory of the boot disk, copied to the data disk's `home/` every five minutes, and once more by `make rebuild` before it reinstalls. The copy leaves out what a command rebuilds, dependencies (`node_modules`, `.venv`) and caches (`.cache`, `.npm`), and only writes what changed. After a reinstall, `orca-home-restore` copies it back before the stack starts, once; the copy timer waits for that, or a copy of an empty home would wipe it. What this costs: a VPS that dies loses up to five minutes of what was not pushed, and a worktree installs its dependencies again after a reinstall.
 
 **Terraform state.** One per host, in a Google Cloud Storage bucket whatever the provider, under `orca-host/<name>`. `plan`, `apply` and `rebuild` run `make init` first, so they always act on the host `TFVARS` names.
 
@@ -85,7 +88,7 @@ At every start, `orca-env` renders the env file from the templates (the image's 
 | | Google Cloud | OVH |
 |---|---|---|
 | The machine | a VM; the script runs as its `startup-script`, at every boot, and stops early once applied | a VPS, ordered or imported by `ovh_vps`; the script runs once after a reinstall (`postInstallScript`), gzipped because OVH refuses it raw, sent by `ovhcloud` since the provider can't |
-| The data disk | regional, in two zones: a zone out of stock is a new `zone` and a `make apply`. A snapshot a day, 7 kept | the VPS's additional disk if there is one (`data_device`); without one, a reinstall wipes everything |
+| The data disk | regional, in two zones: a zone out of stock is a new `zone` and a `make apply`. A snapshot a day, 7 kept | the VPS's additional disk if there is one (`data_device`), `/home/orca` copied to it; without one, a reinstall wipes everything |
 | Getting in | its own VPC, nothing open; SSH over the tailnet, or IAP as a break-glass | SSH on the public address until `make lockdown`; OVH's KVM console as a break-glass |
 | Deleting it | `make destroy`: VM, disk, snapshots and state | cancelled in OVH's control panel; Terraform never cancels a VPS |
 | Size and cost | `e2-standard-4` by default (4 vCPU, 16 GB, about three project stacks): about $135 a month, $160 with `n2d-standard-4` | about €10 (VPS-3) to €20 (VPS-4) a month excl. VAT, one-year commitment |
@@ -94,7 +97,7 @@ At every start, `orca-env` renders the env file from the templates (the image's 
 
 - **By itself**: every five minutes the host pulls the image tag it follows; compose recreates the container only if the image changed. This closes open terminals. A host pinned to a `sha-` tag never moves.
 - **`make restart`**: copies the laptop's templates, renders the env file again, restarts the container (which pulls the settings repository again).
-- **`make rebuild`**: a new Debian from the first-boot script, the data disk kept. Needed after a change to `compose.yaml` or `host/`.
+- **`make rebuild`**: a last copy of `/home/orca` where it is on the boot disk, then a new Debian from the first-boot script, the data disk kept. Needed after a change to `compose.yaml` or `host/`.
 
 ## 7. Details
 

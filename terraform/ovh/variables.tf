@@ -65,7 +65,7 @@ variable "image_name" {
 }
 
 variable "data_device" {
-  description = "The VPS's additional disk, for /var/lib/orca: it survives a reinstall. Empty: /var/lib/orca on the root disk, wiped by every reinstall."
+  description = "The VPS's additional disk, for /var/lib/orca: it survives a reinstall, and keeps a copy of /home/orca, which lives on the root disk. Empty: /var/lib/orca on the root disk, wiped by every reinstall."
   type        = string
   default     = ""
 }

@@ -12,14 +12,19 @@ locals {
     orca_image  = var.orca_image
     ssh_key     = var.ssh_public_key
     data_device = "/dev/disk/by-id/scsi-0Google_PersistentDisk_${google_compute_region_disk.data.name}"
-    compose     = trimsuffix(file("${path.module}/../../compose.yaml"), "\n")
-    env_tpls    = { for k, f in var.env_tpls : k => trimsuffix(file(f), "\n") }
+    # the data disk is as fast as the boot disk, and copied in two zones: the home stays on it
+    home_on_boot_disk = false
+    compose           = trimsuffix(file("${path.module}/../../compose.yaml"), "\n")
+    env_tpls          = { for k, f in var.env_tpls : k => trimsuffix(file(f), "\n") }
     scripts = merge(
-      { for f in ["render-env", "up", "firewall"] : f => trimsuffix(file("${path.module}/../../host/${f}"), "\n") },
+      { for f in ["render-env", "up", "firewall", "home-copy"] : f => trimsuffix(file("${path.module}/../../host/${f}"), "\n") },
       { inject-env = trimsuffix(file("${path.module}/../../inject-env.sh"), "\n") },
     )
     units = {
-      for f in ["orca-env.service", "orca.service", "orca-update.service", "orca-update.timer"] :
+      for f in [
+        "orca-env.service", "orca.service", "orca-update.service", "orca-update.timer",
+        "orca-home-restore.service", "orca-home-copy.service", "orca-home-copy.timer",
+      ] :
       f => trimsuffix(file("${path.module}/../../host/${f}"), "\n")
     }
   })

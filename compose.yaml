@@ -19,6 +19,7 @@
 #   ORCA_ENV_FILE            the env file itself, for the orca-host container (set by the VM's unit)
 #   TS_HOSTNAME              the host's name on the tailnet (set by the VM's unit)
 #   ORCA_DATA                where state lives on the host: home/ and tailscale/ (set by the VM's unit)
+#   ORCA_HOME                the home to mount, <ORCA_DATA>/home if unset (set by the VM's unit: /home/orca)
 #   ORCA_IMAGE               the image to run, a full reference: the published base, or your own image built
 #                            FROM it to add your tools (set by the VM's unit)
 #   PAIRING_ADDRESS          only on a laptop, see compose.laptop.yaml
@@ -87,7 +88,7 @@ services:
       GIT_COMMITTER_EMAIL: ${GIT_AUTHOR_EMAIL:?}
     volumes:
       # same path inside and outside: a project's compose file may bind-mount /home/orca/<project>/...
-      - ${ORCA_DATA:-./data}/home:/home/orca
+      - ${ORCA_HOME:-${ORCA_DATA:-./data}/home}:/home/orca
       - /var/run/docker.sock:/var/run/docker.sock
     restart: unless-stopped
     logging:

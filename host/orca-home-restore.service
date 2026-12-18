@@ -1,0 +1,17 @@
+# On a host whose /home/orca is on the boot disk: a reinstall brings a new, empty boot disk, and this puts back the copy
+# kept on the data disk, before the stack starts (orca.service requires it). Once per install: its stamp is on the boot
+# disk. Skipped where /home/orca is a link to the data disk's home.
+[Unit]
+Description=orca-host: put /home/orca back from its copy on the data disk, once per install
+RequiresMountsFor=/var/lib/orca
+ConditionPathIsSymbolicLink=!/home/orca
+ConditionPathExists=!/etc/orca-host/home-restored
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=infinity
+ExecStart=/opt/orca/home-copy restore
+ExecStartPost=/usr/bin/touch /etc/orca-host/home-restored
+StandardOutput=journal+console
+StandardError=journal+console

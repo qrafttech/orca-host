@@ -1,0 +1,19 @@
+#!/bin/sh
+# Runs on a Debian host whose /home/orca is on the boot disk, as root: from orca-home-restore.service (`restore`), once
+# per install, and from orca-home-copy.service (`save`), every five minutes and before a reinstall. Needs rsync.
+# The copy is /var/lib/orca/home, on the data disk, which survives a reinstall.
+# What a command rebuilds is left out: dependencies (node_modules, .venv) and caches (.cache, .npm). After a
+# reinstall, a worktree installs its dependencies again. Sockets and devices too: a socket copied back is a stale file
+# its server trips on. Owners by number: the container's users are not the VM's.
+set -eu
+data=/var/lib/orca/home
+copy() {
+  rsync -a --no-D --numeric-ids \
+    --exclude=node_modules/ --exclude=.venv/ --exclude=.cache/ --exclude=.npm/ "$@"
+}
+case "${1:-}" in
+  restore) copy "$data/" /home/orca/ ;;
+  # the copy follows deletions, and drops what an older copy held of the left-out directories
+  save) copy --delete --delete-excluded /home/orca/ "$data/" ;;
+  *) echo "usage: $0 restore|save" >&2; exit 2 ;;
+esac

@@ -1,7 +1,7 @@
 [Unit]
 Description=orca-host: the compose stack
-After=docker.service orca-env.service
-Requires=docker.service orca-env.service
+After=docker.service orca-env.service orca-home-restore.service
+Requires=docker.service orca-env.service orca-home-restore.service
 RequiresMountsFor=/var/lib/orca
 
 [Service]

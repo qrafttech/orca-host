@@ -120,7 +120,12 @@ plan: init
 apply: init         ## bring the host up (or update it)
 	$(TF) apply $(TF_VARS)
 
+# First, where /home/orca is on the boot disk, a last copy of it to the data disk: the timer's is up to 5 minutes old.
+# A host that does not answer is rebuilt all the same, on that copy.
 rebuild: init       ## a new VM (GCP) or a reinstall (OVH), the data disk kept: what the VM is made of changed. Ends live terminals.
+	$(SSH) -o ConnectTimeout=10 core@$(NAME) \
+	  '! systemctl cat orca-home-copy.service >/dev/null 2>&1 || sudo systemctl start orca-home-copy.service' \
+	  || echo "no last copy of /home/orca: the reinstall puts back the timer's, up to 5 minutes old"
 	$(TF) apply $(TF_VARS) -replace=$(REPLACE)
 
 # An OVH host answers SSH on its public address until this, for the first `make secret`. Over the tailnet, so the
