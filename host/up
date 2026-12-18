@@ -8,6 +8,11 @@ set -eu
 docker pull -q "$ORCA_IMAGE" >/dev/null
 [ "$(docker image inspect -f '{{.Id}}' "$ORCA_IMAGE")" = "$(cat /var/lib/orca/env.image 2>/dev/null)" ] \
   || /opt/orca/render-env
+# Beszel (compose.yaml): the hub's key pair and its user's password, once
+b=$ORCA_DATA/beszel
+mkdir -p "$b/hub" "$b/disk"
+[ -f "$b/hub/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -C beszel -f "$b/hub/id_ed25519"
+[ -f "$b/hub.env" ] || (umask 077 && echo "USER_PASSWORD=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')" > "$b/hub.env")
 cd /opt/orca
 # the second tailnet runs when its key is set: compose cannot start a service on a variable alone
 COMPOSE_PROFILES=$(sed -n 's/^TS2_AUTHKEY=//p' /var/lib/orca/env | tail -n 1 | sed 's/..*/tailnet2/')

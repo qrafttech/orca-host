@@ -34,6 +34,18 @@ jobs:
               sh /firewall' || exit 1
           done
 
+  monitoring:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: smoke test — Beszel reports the host, nothing set up by hand
+        run: |
+          printf 'CLAUDE_CODE_OAUTH_TOKEN=x\nGH_TOKEN=x\nGIT_AUTHOR_NAME=x\nGIT_AUTHOR_EMAIL=x@example.com\n' > env
+          sed -n '/^b=/,/hub\.env/p' host/up | ORCA_DATA=data sh -eu
+          docker compose --env-file env up -d beszel beszel-agent
+          timeout 120 sh -c 'until curl -s localhost/api/collections/systems/records | jq -e ".items[0].status == \"up\"" >/dev/null; do sleep 5; done' \
+            || { docker compose --env-file env logs; exit 1; }
+
   image:
     runs-on: ubuntu-latest
     permissions:

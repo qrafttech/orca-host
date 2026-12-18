@@ -94,3 +94,45 @@ services:
       options:
         max-size: 10m
         max-file: "3"
+
+  # Monitoring, at http://<host>
+  beszel:
+    image: henrygd/beszel:0.21.2
+    container_name: beszel
+    network_mode: host
+    command: [serve, --http=0.0.0.0:80]
+    env_file: ${ORCA_DATA:-./data}/beszel/hub.env
+    environment:
+      USER_EMAIL: ${GIT_AUTHOR_EMAIL:?}
+      AUTO_LOGIN: ${GIT_AUTHOR_EMAIL:?}
+    configs:
+      - source: beszel-systems
+        target: /beszel_data/config.yml
+    volumes:
+      - ${ORCA_DATA:-./data}/beszel/hub:/beszel_data
+      - beszel-socket:/beszel_socket
+    restart: unless-stopped
+
+  beszel-agent:
+    image: henrygd/beszel-agent:0.21.2
+    container_name: beszel-agent
+    network_mode: host
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      KEY_FILE: /hub.pub
+    volumes:
+      - beszel-socket:/beszel_socket
+      - ${ORCA_DATA:-./data}/beszel/hub/id_ed25519.pub:/hub.pub:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${ORCA_DATA:-./data}/beszel/disk:/extra-filesystems/data:ro
+    restart: unless-stopped
+
+configs:
+  beszel-systems:
+    content: |
+      systems:
+        - name: ${TS_HOSTNAME:-orca-host}
+          host: /beszel_socket/beszel.sock
+
+volumes:
+  beszel-socket:

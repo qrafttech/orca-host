@@ -165,6 +165,8 @@ Each project starts itself from its worktree setup hook (`docker compose`, `op i
 | `make secret` | gives the host a new 1Password token, once you've renewed it; then `make restart` |
 | `make destroy` | deletes the host for good (Google Cloud) |
 
+The host's monitoring is at `http://<host name>`.
+
 A new build of this image, or of your own, reaches the host by itself within five minutes. `restart` and `rebuild` close the terminals you have open, but your checkouts and your pairing stay.
 
 If the host was offline when you ran `make destroy`, it is still listed in Tailscale. Remove it from the admin console (Machines), otherwise a new host with the same name will show up as `<name>-1`.
