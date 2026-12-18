@@ -8,8 +8,7 @@ set -eu
 docker pull -q "$ORCA_IMAGE" >/dev/null
 [ "$(docker image inspect -f '{{.Id}}' "$ORCA_IMAGE")" = "$(cat /var/lib/orca/env.image 2>/dev/null)" ] \
   || /opt/orca/render-env
-# Beszel (compose.yaml), made once and kept with its data: the hub's key pair, whose public half the agent trusts,
-# and the password of the hub's one user, random and never typed, since the hub logs every visitor in as that user.
+# Beszel (compose.yaml): the hub's key pair and its user's password, once
 b=$ORCA_DATA/beszel
 mkdir -p "$b/hub" "$b/disk"
 [ -f "$b/hub/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -C beszel -f "$b/hub/id_ed25519"
