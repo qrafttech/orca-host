@@ -4,6 +4,8 @@ terraform/**/terraform.tfvars
 .env.*.tpl
 .terraform/
 *.tfstate*
+# OVH API credentials for the ovhcloud CLI; the Makefile takes them from 1Password
+ovh.conf
 # the env file rendered by `make env`
 env
 # laptop compose state
