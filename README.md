@@ -160,12 +160,13 @@ Each project starts itself from its worktree setup hook (`docker compose`, `op i
 | `make restart` | restarts the host with your latest `.env.tpl`, tokens and Claude settings |
 | `make rebuild` | rebuilds the machine, after you change `orca_image` or this repository's `compose.yaml` or `host/` |
 | `make logs` | shows the host's logs |
+| `make doctor` | says what slows the host down, then the detail |
 | `make shell` | opens a terminal like the ones in Orca |
 | `make ssh` | opens a terminal on the machine itself |
 | `make secret` | gives the host a new 1Password token, once you've renewed it; then `make restart` |
 | `make destroy` | deletes the host for good (Google Cloud) |
 
-The host's monitoring is at `http://<host name>`.
+The host's monitoring is at `http://<host name>`. When the host feels slow, run `make doctor`, or `doctor` in an Orca terminal: it says in one sentence what slows it down (a disk, the CPU, memory) and who, then the detail. An agent reads the same with `doctor --json`.
 
 A new build of this image, or of your own, reaches the host by itself within five minutes. `restart` and `rebuild` close the terminals you have open, but your checkouts and your pairing stay.
 

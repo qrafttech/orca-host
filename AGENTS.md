@@ -21,6 +21,11 @@ A VM that runs `orca serve` headless, one host per person, all of that person's 
 |---|---|
 | [architecture.md](.claude/knowledge/architecture.md) | the three layers; the image and your own image; the stack; the VM (first-boot script, disks, state); secrets; providers compared; how a change reaches the host; worktree sweep, pairing, GitHub token, host keys, workspace trust |
 | [claude-settings.md](.claude/knowledge/claude-settings.md) | `CLAUDE_PERMISSION_MODE`, the settings repository, `config/mcp.json` |
+| [doctor.md](.claude/knowledge/doctor.md) | what slows a host down: the `doctor` command, what it reads, its thresholds and rules, how it gets the host's view |
+
+## On a host
+
+Asked what is wrong with a host, or why it is slow, run `doctor --json` in any Orca terminal before anything else (`doctor` for the same as text). Its `verdict` is the answer in one sentence, `findings` the rest; it is computed on the spot from the kernel's counters, with the thresholds in [doctor.md](.claude/knowledge/doctor.md).
 
 ## Setup steps: script or by hand
 
