@@ -117,5 +117,6 @@ ENV DISABLE_AUTOUPDATER=1 \
 COPY ssh/github_known_hosts /etc/ssh/github_known_hosts
 COPY ssh/github.conf /etc/ssh/ssh_config.d/github.conf
 COPY prune-stacks.sh /usr/local/bin/prune-stacks
+COPY doctor.py /usr/local/bin/doctor
 COPY entrypoint.sh /usr/local/bin/entrypoint
 ENTRYPOINT ["/usr/local/bin/entrypoint"]
