@@ -3,8 +3,8 @@
 # run at every boot (logs on the serial console); on OVH the `postInstallScript`, run once at the first boot after a
 # reinstall (logs in /var/log/ovh-postinstall.log). Idempotent: run twice, it changes nothing, and a run of the
 # script it already applied stops at the first lines.
-# Everything the VM is: the user `core` and its SSH key, /var/lib/orca on the data disk (else the root disk), Docker
-# pinned from Docker's apt repository, /opt/orca, the units, the firewall, unattended upgrades.
+# Everything the VM is: the user `core` and its SSH key, /var/lib/orca on the data disk (else the root disk), swap,
+# Docker pinned from Docker's apt repository, /opt/orca, the units, the firewall, unattended upgrades.
 # Everything else runs in containers. The files under /opt/orca come from host/, verbatim.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -27,6 +27,13 @@ fi
 # /home/orca on the host is the same path as in the container, so a project's bind mounts line up.
 mkdir -p /var/lib/orca/home
 [ -L /home/orca ] || ln -s /var/lib/orca/home /home/orca
+
+# 8 GB of swap, on the boot disk, never on the data disk, which can be a hundred times slower. Without it, when memory
+# fills, the kernel drops the page cache first, so every file read goes to the disk again, then kills a process: the
+# host stops answering long before anything is killed. With it, idle memory goes to the swap file instead.
+[ -f /swapfile ] || { fallocate -l 8G /swapfile && chmod 0600 /swapfile && mkswap /swapfile >/dev/null; }
+grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+swapon --show=NAME --noheadings | grep -qx /swapfile || swapon /swapfile
 
 # Docker from Docker's repository, pinned: a bump is a commit.
 apt-get update -q
