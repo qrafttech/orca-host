@@ -108,6 +108,13 @@ jobs:
             timeout 120 sh -c 'until docker logs smoke-home 2>/dev/null | grep -q orca_server_ready; do sleep 5; done' \
               || { docker logs smoke-home; exit 1; }
           done
+      # as from an Orca terminal: a container with the Docker socket, which runs the doctor again with the host's view
+      - name: smoke test — the doctor sees the host from a container, and gives a verdict
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock --entrypoint doctor ${{ env.IMAGE }}:smoke --json > doctor.json
+          jq -e '.verdict.text and (.disks | length > 0) and (.filesystems | length > 0) and (.containers | length > 0)
+            and (.processes.memory | length > 0) and .limits == []' doctor.json || { jq . doctor.json; exit 1; }
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock --entrypoint doctor ${{ env.IMAGE }}:smoke
       - uses: docker/build-push-action@v7
         with:
           context: .

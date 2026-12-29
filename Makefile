@@ -47,7 +47,7 @@ SSH     := ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o Lo
 # What `make up` runs, the same variable a host uses: `make build`'s output by default, any reference on request.
 ORCA_IMAGE ?= orca-host:dev
 
-.PHONY: build up down secret bootstrap init plan apply rebuild lockdown destroy pair pair-desktop pair-mobile restart logs shell ssh
+.PHONY: build up down secret bootstrap init plan apply rebuild lockdown destroy pair pair-desktop pair-mobile restart logs doctor shell ssh
 # A failed `op inject` (locked vault, missing item) must not leave an empty file that Make then takes as up to date.
 .DELETE_ON_ERROR:
 
@@ -81,7 +81,7 @@ down:
 	COMPOSE_PROFILES=$(TAILNET2) docker compose -f compose.yaml -f compose.laptop.yaml --env-file env down
 
 ## host, on GCP or OVH
-secret bootstrap init plan apply rebuild lockdown destroy pair-desktop pair-mobile restart logs shell ssh: $(TFVARS)
+secret bootstrap init plan apply rebuild lockdown destroy pair-desktop pair-mobile restart logs doctor shell ssh: $(TFVARS)
 # the pairing URL of the running server, from the last orca_server_ready line of its logs; empty until it is up
 PAIRING_URL = $(SSH) core@$(NAME) docker logs orca-host 2>/dev/null \
 	  | jq -Rr 'fromjson? | select(.type=="orca_server_ready") | .pairing.url' | tail -1
@@ -194,6 +194,9 @@ restart:            ## copy the laptop's templates, re-render the env file from 
 
 logs:
 	$(SSH) core@$(NAME) docker logs -f --tail 100 orca-host
+
+doctor:             ## what slows the host down: the verdict in one sentence, then the detail (doctor.py)
+	$(SSH) core@$(NAME) docker exec orca-host doctor
 
 shell:              ## a shell in the Orca container, as `orca`, the same paths an Orca terminal sees
 	$(SSH) -t core@$(NAME) docker exec -it -u orca orca-host bash

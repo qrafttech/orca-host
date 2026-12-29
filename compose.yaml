@@ -124,7 +124,8 @@ services:
       - beszel-socket:/beszel_socket
       - ${ORCA_DATA:-./data}/beszel/hub/id_ed25519.pub:/hub.pub:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ${ORCA_DATA:-./data}/beszel/disk:/extra-filesystems/data:ro
+      # an empty folder on the disk of /home/orca, shown as "home": its space and I/O, nothing of its content
+      - ${ORCA_DATA:-./data}/beszel/disk:/extra-filesystems/data__home:ro
     restart: unless-stopped
 
 configs:

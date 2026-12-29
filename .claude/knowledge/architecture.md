@@ -15,6 +15,7 @@ laptop / phone ──tailnet──▶ VM (Debian)
                              │    op-token    the 1Password service-account token
                              └─ the stack
                                   ├─ tailscale   host network, /dev/net/tun
+                                  ├─ beszel, beszel-agent   monitoring, port 80
                                   └─ orca-host   host network, `orca serve`, the VM's Docker socket
                                        └─ project stacks, started from Orca terminals, run next to it on the VM's Docker
 ```
@@ -28,6 +29,7 @@ laptop / phone ──tailnet──▶ VM (Debian)
 | `gh`, `git`, `ssh` | `git` authenticates through `gh`, so `GH_TOKEN` is the only GitHub credential, unless git goes over SSH (below) |
 | Docker CLI, compose, buildx | a project's stack runs on the VM's Docker; buildx so compose labels the images it builds, which the worktree sweep relies on |
 | `op` | the host's secrets are 1Password items |
+| `doctor` | what slows the host down, in one sentence, then the detail; runs itself again with the host's view. See [doctor.md](doctor.md) |
 | `ruby`, `python3`, `node` | a project's Claude Code hooks run next to `claude`, not in the project's containers |
 
 `node` (with `npm`) is the official build of the Active LTS line, not Debian's `nodejs`: Debian 13 ships node 20, out of upstream support since April 2026 and frozen there until Debian 14, while the official build follows the LTS lines, bumped by Renovate. Not for TLS: Debian's node links the system OpenSSL 3.5 and would offer the same groups. Everything that does TLS here offers the hybrid post-quantum group `X25519MLKEM768` first, and gets it from servers that support it: `node` (its bundled OpenSSL 3.5), `curl`, `python3` and `ruby` (Debian 13's OpenSSL 3.5), `claude` (BoringSSL) and `gh` (Go). One exception: `git` over HTTPS goes through Debian's GnuTLS, built without ML-KEM, so it offers X25519 and P-256 only.
@@ -53,7 +55,7 @@ What is personal goes in one of three places, never in this repository:
 - `tailscale` uses `TS_AUTHKEY` once, on its first start, for a node tagged `orca-host` that never expires.
 - `tailscale-2` joins a second tailnet with `TS2_AUTHKEY`, named `TS2_HOSTNAME` there if set. It sits in the `tailnet2` profile, which `host/up` (and `make up` on a laptop) turns on when the env file sets `TS2_AUTHKEY`: compose cannot start a service on a variable alone, and without the profile every host would run an idle node with a proxy to nowhere. The tag is the key's: that tailnet names it. A node belongs to one tailnet, and every tailnet uses `fd7a:115c:a1e0::/48`, so the second one cannot be an interface: it runs in userspace, with a SOCKS5 proxy on `127.0.0.1:1055` that a session points a tool at, never a global `ALL_PROXY` (GitHub and Anthropic would then depend on that tailnet). `--accept-routes` takes that tailnet's subnet routes, 4via6 included. `--port=0` leaves 41641 to the first node; the firewall does not open the random port, so the second node connects through replies and DERP, like any node behind a NAT.
 - `orca-host` mounts `/home/orca` from the data disk at the same path as on the VM, so a project's bind mounts point at the same files, and gets the VM's Docker socket, so project stacks run next to it.
-- `beszel` and `beszel-agent` are the host's monitoring (Beszel, MIT), on port 80. `host/up` makes the hub's key pair and its user's password; `AUTO_LOGIN` logs every visitor in, the tailnet is the gate.
+- `beszel` and `beszel-agent` are the host's monitoring (Beszel, MIT), on port 80. `host/up` makes the hub's key pair and its user's password; `AUTO_LOGIN` logs every visitor in, the tailnet is the gate. Besides the boot disk, the agent follows the data disk, shown as "home": an empty folder of it, so it sees the disk's space and I/O, none of its content.
 
 `compose.laptop.yaml` adapts the stack to Docker Desktop on a Mac, for development.
 
